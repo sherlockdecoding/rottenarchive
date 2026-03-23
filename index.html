@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Rotten Archive</title>
+    <style>
+        :root { --paper: #b9a97a; --ink: #1e1b12; --blood: #880000; --gold: #d4af37; --ward-wall: #d6d6d6; --metal: #2a2a2a; --rust: #4a3b32; }
+        body, html { margin: 0; padding: 0; background: #000; color: var(--paper); font-family: 'Courier New', Courier, monospace; overflow: hidden; height: 100vh; width: 100vw; }
+
+        /* --- STAGE 1: THE DECAYING RECORD --- */
+        #stage-paper { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100vh; transition: opacity 3s; z-index: 10; }
+        #document {
+            background: var(--paper); color: var(--ink); padding: 45px; width: 85%; max-width: 550px;
+            box-shadow: 0 0 60px #000, inset 0 0 100px rgba(0,0,0,0.2);
+            clip-path: polygon(2% 0%, 98% 1%, 100% 98%, 1% 95%, 0% 50%);
+            position: relative; transform: rotate(0.5deg);
+        }
+        .redacted { background: #000; color: #000; cursor: help; transition: color 1.5s; padding: 0 2px; }
+        .redacted:hover { color: var(--paper); }
+        #hidden-input { margin-top: 30px; background: none; border: none; border-bottom: 1px dashed #555; color: var(--ink); text-align: center; font-family: inherit; font-size: 1.1rem; outline: none; width: 120px; }
+
+        /* --- STAGE 2: THE PRESSURE CHAMBER --- */
+        #stage-void { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: #010101; flex-direction: column; align-items: center; justify-content: center; z-index: 20; }
+        .eye { position: absolute; width: 50px; height: 25px; background: #eee; border-radius: 50% / 100% 100% 0% 0%; border: 2px solid #000; overflow: hidden; opacity: 0; transition: opacity 4s; filter: grayscale(1) contrast(2); }
+        .pupil { position: absolute; width: 16px; height: 16px; background: #000; border-radius: 50%; top: 4px; left: 17px; box-shadow: 0 0 4px red; }
+        #the-button { width: 120px; height: 120px; background: #400000; border-radius: 50%; border: 5px solid #200; cursor: pointer; z-index: 100; box-shadow: 0 0 20px rgba(136, 0, 0, 0.4); transition: transform 0.2s; }
+        #the-button:active { transform: scale(0.9); }
+        #warning { color: #555; margin-top: 25px; font-size: 0.8rem; letter-spacing: 8px; pointer-events: none; transition: color 1.5s; text-transform: uppercase; }
+        #counter-warning { color: #800; font-weight: bold; margin-top: 10px; font-size: 1.5rem; opacity: 0; transition: opacity 0.5s; pointer-events: none; }
+        #logic-rot { color:#666; font-size:0.7rem; margin-top:40px; text-align: center; max-width: 250px; line-height: 1.6; transition: color 2.5s; }
+
+        /* --- STAGE 3: THE ASCENSION --- */
+        #stage-sky { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: linear-gradient(to bottom, #a2c2e1, #d1e8ff); z-index: 1000; opacity: 0; transition: opacity 5s ease-in-out; overflow: hidden; }
+        .cloud { position: absolute; background: #fff; border-radius: 100px; opacity: 0.4; filter: blur(50px); animation: drift linear infinite; }
+
+        /* --- STAGE 4: THE GRIMOIRE --- */
+        #stage-ritual { display: none; position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: #000; z-index: 2000; opacity: 0; transition: opacity 8s ease-in; flex-direction: column; align-items: center; justify-content: center; }
+        #parchment { background: #3d2b1f; color: #1a0f00; width: 100vw; height: 100vh; box-shadow: inset 0 0 150px #000; clip-path: polygon(0% 0%, 100% 1%, 99% 99%, 1% 98%); position: relative; display: flex; flex-direction: column; justify-content: center; align-items: center; overflow: hidden; animation: candle-flicker 4s infinite; }
+        .seal-of-solomon { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 85vmin; height: 85vmin; opacity: 0.7; stroke: #900; fill: none; pointer-events: none; animation: ritual-pulse 6s infinite alternate ease-in-out; filter: drop-shadow(0 0 10px rgba(255, 0, 0, 0.5)); }
+        .handwritten { font-family: 'Brush Script MT', cursive; font-size: 2.2rem; line-height: 1.6; z-index: 5; text-align: center; max-width: 80%; color: #1a0f00; }
+
+        /* --- STAGE 5: THE WARD (BRUTALIST) --- */
+        #stage-ward { display: none; position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: var(--ward-wall); z-index: 3000; flex-direction: column; align-items: center; justify-content: center; background-image: radial-gradient(circle at 50% 50%, rgba(255,255,255,0.2) 0%, rgba(0,0,0,0.1) 100%), url('https://www.transparenttextures.com/patterns/asfalt-dark.png'); box-shadow: inset 0 0 300px rgba(0,0,0,0.3); cursor: crosshair; }
+        #blood-hint { position: absolute; top: 40%; width: 100%; text-align: center; font-family: 'Brush Script MT', cursive; font-size: 5rem; color: rgba(100, 0, 0, 0.4); pointer-events: none; animation: blood-pulse 4s infinite alternate; z-index: 2; }
+        #blood-canvas { position: absolute; top: 0; left: 0; z-index: 5; touch-action: none; }
+
+        /* --- STAGE 6: THE VAULT (BRUTALIST METAL DOOR) --- */
+        #stage-vault { display: none; position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: #050505; z-index: 4000; flex-direction: column; align-items: center; justify-content: center; }
+        #metal-door { 
+            width: 320px; height: 500px; 
+            background: linear-gradient(135deg, #1a1a1a 0%, #333 50%, #1a1a1a 100%);
+            border: 10px solid #111;
+            box-shadow: 0 0 50px #000, inset 0 0 20px rgba(0,0,0,0.8);
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            position: relative; border-radius: 4px;
+        }
+        #metal-door::before { content: ''; position: absolute; top: 20px; left: 20px; right: 20px; bottom: 20px; border: 2px solid #222; pointer-events: none; }
+        .rivet { position: absolute; width: 8px; height: 8px; background: #111; border-radius: 50%; box-shadow: 1px 1px 2px rgba(255,255,255,0.1); }
+        .keypad-plate { 
+            background: #111; padding: 25px; border: 2px solid #444; 
+            box-shadow: inset 0 0 10px #000; margin-bottom: 20px;
+        }
+        .vault-input { 
+            background: #080808; border: 1px solid #333; color: #600; 
+            font-size: 1.8rem; width: 160px; text-align: center; 
+            outline: none; font-family: 'Courier New', monospace; letter-spacing: 5px;
+            box-shadow: inset 0 0 5px #f00;
+        }
+        .door-label { color: #444; font-size: 0.6rem; margin-top: 15px; letter-spacing: 3px; font-weight: bold; }
+
+        @keyframes blood-pulse { 0% { opacity: 0.3; transform: scale(0.98); } 100% { opacity: 0.5; transform: scale(1); } }
+        @keyframes ritual-pulse { 0% { opacity: 0.4; stroke: #800; } 100% { opacity: 0.9; stroke: #d4af37; } }
+        @keyframes candle-flicker { 0%, 100% { background-color: #3d2b1f; } 50% { background-color: #443123; } }
+        @keyframes drift { from { transform: translateX(-400px); } to { transform: translateX(120vw); } }
+        @keyframes pulse { 0% { box-shadow: 0 0 15px #300; } 50% { box-shadow: 0 0 90px #f00; } 100% { box-shadow: 0 0 15px #300; } }
+        @keyframes jitter { 0% { transform: translate(0); } 25% { transform: translate(-2px, 2px); } 50% { transform: translate(2px, -2px); } 75% { transform: translate(-2px, -2px); } 100% { transform: translate(0); } }
+    </style>
+</head>
+<body>
+
+    <div id="stage-paper">
+        <div id="document">
+            <p style="font-size: 0.7rem; opacity: 0.6;">ROTTEN_ARCHIVE: CASE_19-X</p>
+            <p>The patient was found clutching a <span class="redacted">severed connection</span>. They claimed the screen was breathing. We found no pulse, yet the device remained active.</p>
+            <p>It has been exactly <span class="redacted">32 years</span> since the first manifestation. The internal clock stopped in <span class="redacted">1994</span>. Every attempt to reboot resulted in <span class="redacted">wet static</span>.</p>
+            <p>Subject is currently holding a <span id="device-model">Unit</span> with <span id="battery-stat">--</span> power. They are being observed from <span class="redacted">within the glass</span>. Terminate the sequence to proceed.</p>
+            <input type="tel" id="hidden-input" maxlength="4" autocomplete="off" autofocus placeholder="[ CODE ]">
+        </div>
+    </div>
+
+    <div id="stage-void">
+        <div class="eye" style="top:15%; left:25%;"><div class="pupil"></div></div>
+        <div class="eye" style="top:35%; right:18%;"><div class="pupil"></div></div>
+        <div class="eye" style="bottom:30%; left:12%;"><div class="pupil"></div></div>
+        <div class="eye" style="bottom:15%; right:22%;"><div class="pupil"></div></div>
+        <div class="eye" style="top:55%; left:8%;"><div class="pupil"></div></div>
+        <div id="the-button" onclick="ascend()"></div>
+        <div id="warning">DO NOT TOUCH</div>
+        <div id="counter-warning">DONT DO IT</div>
+        <p id="logic-rot">THE ROTTEN ARCHIVE IS DISSOLVING. <br> FIND THE CENTER TO REMAIN.</p>
+    </div>
+
+    <div id="stage-sky"></div>
+
+    <div id="stage-ritual">
+        <div id="parchment">
+            <svg class="seal-of-solomon" viewBox="0 0 100 100">
+                <circle cx="50" cy="50" r="42" stroke-width="1.2"/>
+                <circle cx="50" cy="50" r="46" stroke-width="0.5"/>
+                <path d="M50 8 L88 78 L12 78 Z" stroke-width="1.2"/>
+                <path d="M50 92 L12 22 L88 22 Z" stroke-width="1.2"/>
+                <circle cx="50" cy="50" r="10" stroke-width="0.8"/>
+                <text x="46" y="7" font-size="8.5" fill="currentColor" font-family="serif" font-weight="bold">א</text>
+                <text x="91" y="53" font-size="8.5" fill="currentColor" font-family="serif" font-weight="bold">ד</text>
+                <text x="46" y="99" font-size="8.5" fill="currentColor" font-family="serif" font-weight="bold">נ</text>
+                <text x="2" y="53" font-size="8.5" fill="currentColor" font-family="serif" font-weight="bold">י</text>
+            </svg>
+            <div class="handwritten">
+                <p>The circle is drawn in ash.</p>
+                <p>He who hath called from the void... <br>the gates are no longer shut.</p>
+                <p>1994 was not the end, but the <span style="color:#600; text-decoration: underline; font-weight: bold;">Blood-Fastening</span>.</p>
+                <p style="margin-top:60px; text-align:right; font-size: 1.2rem; opacity: 0.8;">— S.L.M.</p>
+            </div>
+        </div>
+    </div>
+
+    <div id="stage-ward">
+        <div id="blood-hint">Do you need help?</div>
+        <canvas id="blood-canvas"></canvas>
+    </div>
+
+    <div id="stage-vault">
+        <div id="metal-door">
+            <div class="rivet" style="top:10px; left:10px;"></div>
+            <div class="rivet" style="top:10px; right:10px;"></div>
+            <div class="rivet" style="bottom:10px; left:10px;"></div>
+            <div class="rivet" style="bottom:10px; right:10px;"></div>
+            
+            <div class="keypad-plate">
+                <input type="password" id="vault-input" class="vault-input" maxlength="4" autocomplete="off" placeholder="****">
+            </div>
+            <div class="door-label">ACCESS UNIT 00</div>
+            <div class="door-label" style="font-size: 0.4rem; opacity: 0.5; margin-top: 5px;">DECRYPTING FILE: RDP96-00788</div>
+        </div>
+    </div>
+
+<script>
+    const deviceName = /Android|iPhone|iPad/i.test(navigator.userAgent) ? "Handheld" : "Terminal";
+    document.getElementById('device-model').innerText = deviceName;
+    if (navigator.getBattery) {
+        navigator.getBattery().then(bat => {
+            document.getElementById('battery-stat').innerText = Math.round(bat.level * 100) + "%";
+        });
+    }
+
+    const codeInput = document.getElementById('hidden-input');
+    codeInput.addEventListener('input', () => {
+        if(codeInput.value === "1994") {
+            document.getElementById('stage-paper').style.opacity = "0";
+            setTimeout(() => {
+                document.getElementById('stage-paper').style.display = "none";
+                enterVoid();
+            }, 3000);
+        }
+    });
+
+    function enterVoid() {
+        const voidDiv = document.getElementById('stage-void');
+        const btn = document.getElementById('the-button');
+        const text = document.getElementById('logic-rot');
+        const warn = document.getElementById('warning');
+        const counterWarn = document.getElementById('counter-warning');
+        voidDiv.style.display = "flex";
+        
+        let intensity = 0;
+        const voidTicker = setInterval(() => {
+            intensity++;
+            if(intensity > 2) {
+                document.querySelectorAll('.eye').forEach((eye, i) => {
+                    if(intensity > (i * 2)) {
+                        eye.style.opacity = "0.6";
+                        if(Math.random() > 0.90) {
+                            eye.style.height = "2px";
+                            setTimeout(() => eye.style.height = "25px", 100);
+                        }
+                    }
+                });
+            }
+            if(intensity > 12) {
+                voidDiv.style.animation = "jitter 0.2s infinite";
+                btn.style.animation = "pulse 1.2s infinite";
+                btn.style.background = "#900";
+                btn.style.borderColor = "#400";
+                text.style.color = "#fff";
+                warn.style.color = "#f00";
+                text.innerText = "IT IS TIME. \n PRESS THE CENTER.";
+                counterWarn.style.opacity = "1";
+                counterWarn.style.animation = "jitter 0.1s infinite";
+            }
+        }, 1000);
+
+        document.addEventListener('mousemove', (e) => {
+            document.querySelectorAll('.pupil').forEach(p => {
+                let rect = p.getBoundingClientRect();
+                let x = (e.clientX - rect.left) / 20;
+                let y = (e.clientY - rect.top) / 20;
+                p.style.transform = `translate(${x}px, ${y}px)`;
+            });
+        });
+    }
+
+    function playEtherealHum() {
+        try {
+            const AudioContext = window.AudioContext || window.webkitAudioContext;
+            const ctx = new AudioContext();
+            const playNote = (freq, type, vol, delay, duration) => {
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.type = type; 
+                osc.frequency.setValueAtTime(freq, ctx.currentTime + delay);
+                gain.gain.setValueAtTime(0, ctx.currentTime + delay);
+                gain.gain.linearRampToValueAtTime(vol, ctx.currentTime + delay + 5); 
+                gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + delay + duration);
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                osc.start(ctx.currentTime + delay);
+                osc.stop(ctx.currentTime + delay + duration + 1);
+            };
+            playNote(174.61, 'sine', 0.12, 0, 20);
+            playNote(207.65, 'triangle', 0.06, 1.5, 18);
+        } catch(e) { console.log("Audio interaction required"); }
+    }
+
+    function createAtmosphere() {
+        const sky = document.getElementById('stage-sky');
+        for(let i=0; i<15; i++) {
+            let cloud = document.createElement('div');
+            cloud.className = 'cloud';
+            cloud.style.width = (Math.random() * 450 + 250) + 'px';
+            cloud.style.height = (Math.random() * 120 + 60) + 'px';
+            cloud.style.top = (Math.random() * 95) + 'vh';
+            cloud.style.animationDuration = (Math.random() * 45 + 25) + 's';
+            sky.appendChild(cloud);
+        }
+    }
+
+    function ascend() {
+        playEtherealHum();
+        createAtmosphere();
+        document.getElementById('stage-void').style.display = "none";
+        const sky = document.getElementById('stage-sky');
+        sky.style.display = "block";
+        requestAnimationFrame(() => sky.style.opacity = "1");
+
+        setTimeout(() => {
+            sky.style.transition = "background 10s ease-in, opacity 10s ease-in";
+            sky.style.background = "#000";
+            setTimeout(() => {
+                sky.style.display = "none";
+                const ritual = document.getElementById('stage-ritual');
+                ritual.style.display = "flex";
+                requestAnimationFrame(() => ritual.style.opacity = "1");
+                setTimeout(enterWard, 10000);
+            }, 10000);
+        }, 12000); 
+    }
+
+    function enterWard() {
+        document.getElementById('stage-ritual').style.opacity = "0";
+        setTimeout(() => {
+            document.getElementById('stage-ritual').style.display = "none";
+            const ward = document.getElementById('stage-ward');
+            ward.style.display = "flex";
+            initWard();
+        }, 5000);
+    }
+
+    function initWard() {
+        const canvas = document.getElementById('blood-canvas');
+        const ctx = canvas.getContext('2d');
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+        let drawing = false;
+        let strokeCount = 0;
+
+        function start(e) { drawing = true; draw(e); }
+        function end() { 
+            drawing = false; 
+            ctx.beginPath(); 
+            if(strokeCount > 40) { 
+                document.getElementById('stage-ward').style.transition = "opacity 2s";
+                document.getElementById('stage-ward').style.opacity = "0";
+                setTimeout(() => {
+                    document.getElementById('stage-ward').style.display = "none";
+                    document.getElementById('stage-vault').style.display = "flex";
+                    document.getElementById('vault-input').focus();
+                }, 2000);
+            }
+        }
+        function draw(e) {
+            if(!drawing) return;
+            strokeCount++;
+            ctx.lineWidth = 12;
+            ctx.lineCap = "round";
+            ctx.lineJoin = "round";
+            ctx.strokeStyle = "rgba(70, 0, 0, 0.6)";
+            const x = e.clientX || (e.touches ? e.touches[0].clientX : 0);
+            const y = e.clientY || (e.touches ? e.touches[0].clientY : 0);
+            ctx.lineTo(x, y);
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.moveTo(x, y);
+        }
+
+        canvas.addEventListener('mousedown', start);
+        canvas.addEventListener('mousemove', draw);
+        canvas.addEventListener('mouseup', end);
+        canvas.addEventListener('touchstart', start);
+        canvas.addEventListener('touchmove', draw);
+        canvas.addEventListener('touchend', end);
+    }
+
+    document.getElementById('vault-input').addEventListener('input', (e) => {
+        if(e.target.value === "4991") {
+            window.location.href = "https://www.cia.gov/readingroom/docs/CIA-RDP96-00788R001700210016-5.pdf";
+        }
+    });
+</script>
+</body>
+</html>
