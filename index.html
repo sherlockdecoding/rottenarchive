@@ -6,18 +6,38 @@
     <title>Rotten Archive</title>
     <style>
         :root { --paper: #b9a97a; --ink: #1e1b12; --blood: #880000; --gold: #d4af37; --ward-wall: #d6d6d6; --metal: #2a2a2a; --rust: #4a3b32; }
-        body, html { margin: 0; padding: 0; background: #000; color: var(--paper); font-family: 'Courier New', Courier, monospace; overflow: hidden; height: 100vh; width: 100vw; }
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        body, html { margin: 0; padding: 0; background: #000; color: var(--paper); font-family: 'Courier New', Courier, monospace; overflow: hidden; height: 100vh; height: 100dvh; width: 100vw; transition: background 1.2s; }
+
+        /* Safety net: any stage whose content runs taller than the viewport (small phones, landscape,
+           on-screen keyboard) scrolls internally instead of clipping text off top/bottom. */
+        #stage-paper, #stage-void, #stage-sky, #stage-ritual, #stage-mirror, #stage-names, #stage-ward, #stage-clock, #stage-vault {
+            overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain;
+        }
+
+        /* --- GLOBAL ATMOSPHERE LAYERS --- */
+        #grain { position: fixed; inset: 0; z-index: 9997; pointer-events: none; opacity: 0.07; mix-blend-mode: overlay; width: 100%; height: 100%; image-rendering: pixelated; }
+        #scanlines { position: fixed; inset: 0; z-index: 9998; pointer-events: none; background: repeating-linear-gradient(to bottom, rgba(0,0,0,0.18) 0px, rgba(0,0,0,0.18) 1px, transparent 2px, transparent 3px); mix-blend-mode: overlay; opacity: 0.55; }
+        #vignette { position: fixed; inset: 0; z-index: 9996; pointer-events: none; background: radial-gradient(circle at 50% 50%, transparent 45%, rgba(0,0,0,0.92) 100%); transition: background 4s ease; }
+        #flashlayer { position: fixed; inset: 0; z-index: 9999; pointer-events: none; background: #300; opacity: 0; transition: opacity 0.15s; }
+        #subtitle-line { position: fixed; bottom: 6vh; left: 0; width: 100%; box-sizing: border-box; padding: 0 6vw; text-align: center; z-index: 9995; pointer-events: none; font-size: clamp(0.65rem, 2.6vw, 0.85rem); letter-spacing: clamp(1px, 0.6vw, 3px); color: rgba(136,0,0,0.75); opacity: 0; transition: opacity 0.6s; text-transform: lowercase; text-shadow: 0 0 8px rgba(136,0,0,0.6); overflow-wrap: break-word; }
+
+        @keyframes glitch-text { 0%,100% { text-shadow: none; } 48% { text-shadow: -2px 0 #f00, 2px 0 #0ff; } 50% { text-shadow: 2px 0 #f00, -2px 0 #0ff; } 52% { text-shadow: none; } }
+        .glitching { animation: glitch-text 2.4s infinite; }
 
         /* --- STAGE 1: THE DECAYING RECORD --- */
-        #stage-paper { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100vh; transition: opacity 3s; z-index: 10; }
+        #stage-paper { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 100vh; min-height: 100dvh; padding: 24px 0; box-sizing: border-box; transition: opacity 3s; z-index: 10; }
         #document {
-            background: var(--paper); color: var(--ink); padding: 45px; width: 85%; max-width: 550px;
+            background: var(--paper); color: var(--ink); padding: clamp(20px, 6vw, 45px); width: 90%; max-width: 550px; box-sizing: border-box;
             box-shadow: 0 0 60px #000, inset 0 0 100px rgba(0,0,0,0.2);
-            clip-path: polygon(2% 0%, 98% 1%, 100% 98%, 1% 95%, 0% 50%);
-            position: relative; transform: rotate(0.5deg);
+            position: relative;
+            animation: breathe 7s ease-in-out infinite;
         }
+        #document p { font-size: clamp(0.78rem, 2.6vw, 1rem); line-height: 1.55; overflow-wrap: break-word; }
+        @keyframes breathe { 0%,100% { box-shadow: 0 0 60px #000, inset 0 0 100px rgba(0,0,0,0.2); } 50% { box-shadow: 0 0 90px rgba(136,0,0,0.25), inset 0 0 120px rgba(0,0,0,0.3); } }
         .redacted { background: #000; color: #000; cursor: help; transition: color 1.5s; padding: 0 2px; }
         .redacted:hover { color: var(--paper); }
+        .margin-scrawl { position: absolute; font-family: 'Brush Script MT', cursive; font-size: 1.1rem; color: rgba(136,0,0,0.5); transform: rotate(-8deg); pointer-events: none; }
         #hidden-input { margin-top: 30px; background: none; border: none; border-bottom: 1px dashed #555; color: var(--ink); text-align: center; font-family: inherit; font-size: 1.1rem; outline: none; width: 120px; }
 
         /* --- STAGE 2: THE PRESSURE CHAMBER --- */
@@ -26,48 +46,109 @@
         .pupil { position: absolute; width: 16px; height: 16px; background: #000; border-radius: 50%; top: 4px; left: 17px; box-shadow: 0 0 4px red; }
         #the-button { width: 120px; height: 120px; background: #400000; border-radius: 50%; border: 5px solid #200; cursor: pointer; z-index: 100; box-shadow: 0 0 20px rgba(136, 0, 0, 0.4); transition: transform 0.2s; }
         #the-button:active { transform: scale(0.9); }
-        #warning { color: #555; margin-top: 25px; font-size: 0.8rem; letter-spacing: 8px; pointer-events: none; transition: color 1.5s; text-transform: uppercase; }
+        #warning { color: #555; margin-top: 25px; font-size: clamp(0.65rem, 2.4vw, 0.8rem); letter-spacing: clamp(2px, 1.6vw, 8px); pointer-events: none; transition: color 1.5s; text-transform: uppercase; text-align: center; padding: 0 10px; }
         #counter-warning { color: #800; font-weight: bold; margin-top: 10px; font-size: 1.5rem; opacity: 0; transition: opacity 0.5s; pointer-events: none; }
-        #logic-rot { color:#666; font-size:0.7rem; margin-top:40px; text-align: center; max-width: 250px; line-height: 1.6; transition: color 2.5s; }
+        #logic-rot { color:#666; font-size: clamp(0.6rem, 2.3vw, 0.7rem); margin-top:40px; text-align: center; width: 85%; max-width: 250px; box-sizing: border-box; line-height: 1.6; transition: color 2.5s; white-space: pre-line; overflow-wrap: break-word; }
+        #void-whisper { position: absolute; top: 10%; left: 0; width: 100%; box-sizing: border-box; padding: 0 6vw; text-align: center; color: rgba(136,0,0,0.5); font-size: clamp(0.6rem, 2.3vw, 0.75rem); letter-spacing: clamp(1px, 1vw, 4px); opacity: 0; transition: opacity 1s; text-transform: uppercase; overflow-wrap: break-word; }
+        .breath-mist { position: absolute; bottom: 0; width: 220px; height: 220px; border-radius: 50%; background: radial-gradient(circle, rgba(255,255,255,0.08) 0%, transparent 70%); left: 50%; transform: translateX(-50%); opacity: 0; animation: mist-pulse 4.5s ease-in-out infinite; pointer-events: none; }
+        @keyframes mist-pulse { 0%,100% { opacity: 0.1; transform: translateX(-50%) scale(0.9); } 50% { opacity: 0.3; transform: translateX(-50%) scale(1.15); } }
 
         /* --- STAGE 3: THE ASCENSION --- */
         #stage-sky { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: linear-gradient(to bottom, #a2c2e1, #d1e8ff); z-index: 1000; opacity: 0; transition: opacity 5s ease-in-out; overflow: hidden; }
         .cloud { position: absolute; background: #fff; border-radius: 100px; opacity: 0.4; filter: blur(50px); animation: drift linear infinite; }
+        .crow { position: absolute; width: 14px; height: 6px; opacity: 0; }
+        .crow::before, .crow::after { content: ''; position: absolute; width: 8px; height: 2px; background: #111; top: 2px; }
+        .crow::before { left: 0; transform-origin: right center; animation: flap 0.5s ease-in-out infinite alternate; }
+        .crow::after { right: 0; transform-origin: left center; animation: flap 0.5s ease-in-out infinite alternate-reverse; }
+        @keyframes flap { 0% { transform: rotate(10deg); } 100% { transform: rotate(-25deg); } }
+        .light-ray { position: absolute; top: 50%; left: 50%; width: 3px; height: 160vh; background: linear-gradient(to top, transparent, rgba(255,244,214,0.5), transparent); transform-origin: top center; opacity: 0; animation: ray-rotate 60s linear infinite; }
+        @keyframes ray-rotate { from { transform: translate(-50%,-50%) rotate(0deg); } to { transform: translate(-50%,-50%) rotate(360deg); } }
+        .light-orb { position: absolute; width: 10px; height: 10px; border-radius: 50%; background: radial-gradient(circle, #fffaec 0%, rgba(255,232,170,0.5) 60%, transparent 100%); box-shadow: 0 0 26px 8px rgba(255,232,170,0.7); opacity: 0; animation: orb-rise linear forwards; }
+        @keyframes orb-rise { 0% { transform: translateY(0) scale(0.6); opacity: 0; } 15% { opacity: 1; } 85% { opacity: 0.6; } 100% { transform: translateY(-125vh) scale(1.1); opacity: 0; } }
+        #halo-text { position: absolute; top: 20%; left: 0; width: 100%; box-sizing: border-box; padding: 0 7vw; text-align: center; font-family: 'Times New Roman', serif; font-size: clamp(0.85rem, 3.6vw, 1.3rem); letter-spacing: clamp(1px, 1.6vw, 7px); color: #fff6dc; text-shadow: 0 0 22px rgba(255,232,170,0.95), 0 0 50px rgba(255,220,140,0.6); opacity: 0; transition: opacity 5s ease; text-transform: uppercase; z-index: 2; pointer-events: none; overflow-wrap: break-word; }
+        #gold-wash { position: absolute; inset: 0; background: radial-gradient(circle at 50% 30%, rgba(255,246,214,0.35) 0%, transparent 65%); opacity: 0; transition: opacity 6s ease; pointer-events: none; }
 
         /* --- STAGE 4: THE GRIMOIRE --- */
         #stage-ritual { display: none; position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: #000; z-index: 2000; opacity: 0; transition: opacity 8s ease-in; flex-direction: column; align-items: center; justify-content: center; }
         #parchment { background: #3d2b1f; color: #1a0f00; width: 100vw; height: 100vh; box-shadow: inset 0 0 150px #000; clip-path: polygon(0% 0%, 100% 1%, 99% 99%, 1% 98%); position: relative; display: flex; flex-direction: column; justify-content: center; align-items: center; overflow: hidden; animation: candle-flicker 4s infinite; }
+        .shadow-figure { position: absolute; bottom: 0; width: 90px; height: 55vh; background: radial-gradient(ellipse at center, rgba(0,0,0,0.9) 0%, transparent 80%); opacity: 0; filter: blur(4px); transition: opacity 3s; }
+        .incense { position: absolute; bottom: 10%; width: 2px; height: 2px; background: rgba(200,190,170,0.5); border-radius: 50%; filter: blur(1.5px); animation: incense-rise linear infinite; pointer-events: none; }
+        @keyframes incense-rise { 0% { transform: translate(0,0) scale(1); opacity: 0; } 10% { opacity: 0.5; } 100% { transform: translate(var(--drift,20px), -70vh) scale(5); opacity: 0; } }
         .seal-of-solomon { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 85vmin; height: 85vmin; opacity: 0.7; stroke: #900; fill: none; pointer-events: none; animation: ritual-pulse 6s infinite alternate ease-in-out; filter: drop-shadow(0 0 10px rgba(255, 0, 0, 0.5)); }
-        .handwritten { font-family: 'Brush Script MT', cursive; font-size: 2.2rem; line-height: 1.6; z-index: 5; text-align: center; max-width: 80%; color: #1a0f00; }
+        .handwritten { font-family: 'Brush Script MT', cursive; font-size: clamp(1.1rem, 5.5vw, 2.2rem); line-height: 1.6; z-index: 5; text-align: center; width: 88%; max-width: 480px; margin: 0 auto; color: #1a0f00; overflow-wrap: break-word; word-break: break-word; box-sizing: border-box; padding: 0 4px; }
+
+        /* --- STAGE 4.5: THE MIRROR --- */
+        #stage-mirror { display: none; position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: #000; z-index: 2500; opacity: 0; transition: opacity 3s; flex-direction: column; align-items: center; justify-content: center; }
+        #mirror-frame { width: clamp(170px, 55vw, 240px); height: clamp(260px, 56vh, 400px); border-radius: 120px 120px 30px 30px; border: 10px solid #2a2418; background: radial-gradient(ellipse at 50% 40%, #0a0a0a 0%, #000 80%); box-shadow: 0 0 60px rgba(0,0,0,0.8), inset 0 0 50px #000, 0 0 0 2px rgba(212,175,55,0.3); position: relative; overflow: hidden; flex-shrink: 0; }
+        #mirror-silhouette { position: absolute; bottom: -10%; left: 50%; transform: translateX(-50%); width: 140px; height: 260px; opacity: 0; border-radius: 70px 70px 10px 10px; background: radial-gradient(ellipse at 50% 20%, #050505 30%, transparent 75%); filter: blur(3px); transition: opacity 0.4s; }
+        #mirror-eyes { position: absolute; top: 32%; left: 50%; transform: translateX(-50%); display: flex; gap: 20px; opacity: 0; transition: opacity 0.08s; }
+        .m-eye { width: 10px; height: 10px; background: #a00; border-radius: 50%; box-shadow: 0 0 12px 4px rgba(200,0,0,0.9); }
+        #mirror-instruction { margin-top: 30px; font-size: clamp(0.62rem, 2.4vw, 0.75rem); letter-spacing: clamp(1px, 1vw, 3px); text-align: center; width: 85%; max-width: 280px; box-sizing: border-box; color: #888; text-transform: uppercase; transition: color 0.6s; overflow-wrap: break-word; }
+        #hold-bar-wrap { width: clamp(150px, 55vw, 200px); height: 6px; background: #111; margin-top: 18px; border: 1px solid #333; }
+        #hold-bar { width: 0%; height: 100%; background: linear-gradient(to right, #600, #a00); transition: width 0.1s linear; }
+        #hold-button { margin-top: 22px; padding: 14px 40px; background: #150505; color: #700; border: 1px solid #400; letter-spacing: 4px; font-family: inherit; font-size: 0.8rem; cursor: pointer; user-select: none; touch-action: none; }
+        #hold-button:active { background: #250808; }
+        #mirror-whisper-text { margin-top: 16px; font-size: 0.85rem; color: rgba(136,0,0,0.7); opacity: 0; transition: opacity 0.4s; letter-spacing: 2px; font-style: italic; min-height: 1.2em; }
+
+        /* --- STAGE 4.75: THE NAMES --- */
+        #stage-names { display: none; position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: radial-gradient(circle at 50% 40%, #1a1512 0%, #000 85%); z-index: 2700; opacity: 0; transition: opacity 3s; flex-direction: column; align-items: center; justify-content: center; }
+        #names-fog { position: absolute; inset: 0; background: radial-gradient(circle at 20% 80%, rgba(255,255,255,0.05), transparent 50%), radial-gradient(circle at 80% 20%, rgba(255,255,255,0.04), transparent 50%); pointer-events: none; animation: fog-drift 18s ease-in-out infinite alternate; }
+        @keyframes fog-drift { 0% { opacity: 0.5; } 100% { opacity: 1; } }
+        #names-instruction { font-size: clamp(0.65rem, 2.6vw, 0.8rem); letter-spacing: clamp(1px, 1vw, 3px); color: #998; text-align: center; width: 85%; max-width: 320px; box-sizing: border-box; margin-bottom: 30px; line-height: 1.8; text-transform: uppercase; overflow-wrap: break-word; }
+        #names-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: clamp(8px, 2.5vw, 14px); width: 90%; max-width: 360px; }
+        .name-tile { padding: clamp(8px, 2.5vw, 14px) 6px; border: 1px solid #332; color: #765; font-family: 'Brush Script MT', cursive; font-size: clamp(0.85rem, 3.4vw, 1.3rem); text-align: center; cursor: pointer; background: rgba(20,15,10,0.6); transition: color 0.4s, border-color 0.4s, text-shadow 0.4s; overflow-wrap: break-word; box-sizing: border-box; }
+        .name-tile:hover { color: #c92; border-color: #543; text-shadow: 0 0 8px rgba(200,50,0,0.5); }
+        .name-tile.wrong-pick { animation: jitter 0.3s; border-color: #600; color: #a00; }
+        #names-feedback { margin-top: 24px; font-size: 0.75rem; letter-spacing: 2px; color: rgba(136,0,0,0.75); opacity: 0; transition: opacity 0.6s; min-height: 1.2em; text-transform: lowercase; }
 
         /* --- STAGE 5: THE WARD (BRUTALIST) --- */
-        #stage-ward { display: none; position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: var(--ward-wall); z-index: 3000; flex-direction: column; align-items: center; justify-content: center; background-image: radial-gradient(circle at 50% 50%, rgba(255,255,255,0.2) 0%, rgba(0,0,0,0.1) 100%), url('https://www.transparenttextures.com/patterns/asfalt-dark.png'); box-shadow: inset 0 0 300px rgba(0,0,0,0.3); cursor: crosshair; }
-        #blood-hint { position: absolute; top: 40%; width: 100%; text-align: center; font-family: 'Brush Script MT', cursive; font-size: 5rem; color: rgba(100, 0, 0, 0.4); pointer-events: none; animation: blood-pulse 4s infinite alternate; z-index: 2; }
+        #stage-ward { display: none; position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: var(--ward-wall); z-index: 3000; flex-direction: column; align-items: center; justify-content: center; background-image: radial-gradient(circle at 50% 50%, rgba(255,255,255,0.2) 0%, rgba(0,0,0,0.1) 100%), url('https://www.transparenttextures.com/patterns/asfalt-dark.png'); box-shadow: inset 0 0 300px rgba(0,0,0,0.3); cursor: crosshair; overflow: hidden; }
+        #blood-hint { position: absolute; top: 38%; left: 0; width: 100%; box-sizing: border-box; padding: 0 5vw; text-align: center; font-family: 'Brush Script MT', cursive; font-size: clamp(1.8rem, 10vw, 4.5rem); color: rgba(100, 0, 0, 0.4); pointer-events: none; animation: blood-pulse 4s infinite alternate; z-index: 2; overflow-wrap: break-word; }
         #blood-canvas { position: absolute; top: 0; left: 0; z-index: 5; touch-action: none; }
+        .drip { position: absolute; top: -20px; width: 3px; background: linear-gradient(to bottom, rgba(100,0,0,0.6), transparent); animation: drip-fall linear infinite; z-index: 3; pointer-events: none; }
+        @keyframes drip-fall { 0% { transform: translateY(-20px) scaleY(0.3); opacity: 0; } 10% { opacity: 1; } 100% { transform: translateY(110vh) scaleY(1); opacity: 0.2; } }
+        #ward-progress { position: absolute; bottom: 6%; font-size: 0.7rem; letter-spacing: 3px; color: rgba(0,0,0,0.35); z-index: 4; }
+        .splatter { position: absolute; border-radius: 50%; background: radial-gradient(circle, rgba(80,0,0,0.5) 0%, rgba(80,0,0,0.2) 60%, transparent 100%); z-index: 1; pointer-events: none; }
+
+        /* --- STAGE 5.5: THE CLOCK --- */
+        #stage-clock { display: none; position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: #050402; z-index: 3500; opacity: 0; transition: opacity 3s; flex-direction: column; align-items: center; justify-content: center; }
+        #clock-instruction { font-size: clamp(0.62rem, 2.4vw, 0.75rem); letter-spacing: clamp(1px, 0.9vw, 2.5px); color: #876; text-align: center; width: 85%; max-width: 300px; box-sizing: border-box; margin-bottom: 30px; line-height: 1.8; text-transform: uppercase; overflow-wrap: break-word; }
+        #clock-face { width: clamp(160px, 55vw, 220px); height: clamp(160px, 55vw, 220px); border-radius: 50%; border: 3px solid #432; position: relative; background: radial-gradient(circle, #0c0906 0%, #000 100%); box-shadow: 0 0 40px rgba(0,0,0,0.9), inset 0 0 30px #000; flex-shrink: 0; }
+        #clock-hand { position: absolute; top: 50%; left: 50%; width: 4px; height: 44%; background: linear-gradient(to top, #900, #400); transform-origin: bottom center; transform: translate(-50%, -100%) rotate(0deg); animation: clock-sweep 4s linear infinite; box-shadow: 0 0 8px rgba(200,0,0,0.6); }
+        @keyframes clock-sweep { from { transform: translate(-50%, -100%) rotate(0deg); } to { transform: translate(-50%, -100%) rotate(360deg); } }
+        #clock-center { position: absolute; top: 50%; left: 50%; width: 10px; height: 10px; border-radius: 50%; background: #700; transform: translate(-50%,-50%); box-shadow: 0 0 10px rgba(200,0,0,0.7); }
+        #clock-xiii { position: absolute; top: 4%; left: 50%; transform: translateX(-50%); color: #c92; font-size: 0.8rem; letter-spacing: 1px; text-shadow: 0 0 6px rgba(200,100,0,0.6); }
+        #clock-button { margin-top: 28px; padding: 14px 36px; background: #150505; color: #700; border: 1px solid #400; letter-spacing: 4px; font-family: inherit; font-size: 0.8rem; cursor: pointer; }
+        #clock-button:active { background: #250808; }
+        #clock-tries { margin-top: 14px; font-size: 0.7rem; color: #654; letter-spacing: 2px; min-height: 1.2em; }
 
         /* --- STAGE 6: THE VAULT (BRUTALIST METAL DOOR) --- */
         #stage-vault { display: none; position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: #050505; z-index: 4000; flex-direction: column; align-items: center; justify-content: center; }
-        #metal-door { 
-            width: 320px; height: 500px; 
+        #vault-lamp { position: absolute; top: 8%; width: 60px; height: 14px; background: #300; border-radius: 3px; box-shadow: 0 0 20px 6px rgba(255,0,0,0.5); animation: lamp-flicker 2.3s infinite; }
+        @keyframes lamp-flicker { 0%,100% { opacity: 1; } 42% { opacity: 1; } 44% { opacity: 0.1; } 46% { opacity: 1; } 70% { opacity: 1; } 71% { opacity: 0.2; } 73% { opacity: 1; } }
+        #metal-door {
+            width: clamp(250px, 85vw, 320px); height: clamp(380px, 78vh, 500px);
             background: linear-gradient(135deg, #1a1a1a 0%, #333 50%, #1a1a1a 100%);
             border: 10px solid #111;
             box-shadow: 0 0 50px #000, inset 0 0 20px rgba(0,0,0,0.8);
             display: flex; flex-direction: column; align-items: center; justify-content: center;
-            position: relative; border-radius: 4px;
+            position: relative; border-radius: 4px; box-sizing: border-box; flex-shrink: 0;
         }
         #metal-door::before { content: ''; position: absolute; top: 20px; left: 20px; right: 20px; bottom: 20px; border: 2px solid #222; pointer-events: none; }
         .rivet { position: absolute; width: 8px; height: 8px; background: #111; border-radius: 50%; box-shadow: 1px 1px 2px rgba(255,255,255,0.1); }
-        .keypad-plate { 
-            background: #111; padding: 25px; border: 2px solid #444; 
+        .stencil-tag { position: absolute; font-size: 0.55rem; color: #500; letter-spacing: 2px; opacity: 0.7; }
+        .keypad-plate {
+            background: #111; padding: 25px; border: 2px solid #444;
             box-shadow: inset 0 0 10px #000; margin-bottom: 20px;
         }
-        .vault-input { 
-            background: #080808; border: 1px solid #333; color: #600; 
-            font-size: 1.8rem; width: 160px; text-align: center; 
-            outline: none; font-family: 'Courier New', monospace; letter-spacing: 5px;
-            box-shadow: inset 0 0 5px #f00;
+        .vault-input {
+            background: #080808; border: 1px solid #333; color: #600;
+            font-size: clamp(1.3rem, 6vw, 1.8rem); width: clamp(130px, 40vw, 160px); text-align: center;
+            outline: none; font-family: 'Courier New', monospace; letter-spacing: clamp(2px, 1.2vw, 5px);
+            box-shadow: inset 0 0 5px #f00; box-sizing: border-box;
         }
         .door-label { color: #444; font-size: 0.6rem; margin-top: 15px; letter-spacing: 3px; font-weight: bold; }
+        #vault-static-count { position: absolute; bottom: 6%; font-size: 0.55rem; color: #333; letter-spacing: 2px; }
 
         @keyframes blood-pulse { 0% { opacity: 0.3; transform: scale(0.98); } 100% { opacity: 0.5; transform: scale(1); } }
         @keyframes ritual-pulse { 0% { opacity: 0.4; stroke: #800; } 100% { opacity: 0.9; stroke: #d4af37; } }
@@ -79,73 +160,344 @@
 </head>
 <body>
 
+    <canvas id="grain"></canvas>
+    <div id="scanlines"></div>
+    <div id="vignette"></div>
+    <div id="flashlayer"></div>
+    <div id="subtitle-line"></div>
+
     <div id="stage-paper">
         <div id="document">
-            <p style="font-size: 0.7rem; opacity: 0.6;">ROTTEN_ARCHIVE: CASE_19-X</p>
+            <p style="font-size: 0.7rem; opacity: 0.6;">ROTTEN_ARCHIVE: CASE_19-X &mdash; DO NOT DIGITIZE</p>
             <p>The patient was found clutching a <span class="redacted">severed connection</span>. They claimed the screen was breathing. We found no pulse, yet the device remained active.</p>
             <p>It has been exactly <span class="redacted">32 years</span> since the first manifestation. The internal clock stopped in <span class="redacted">1994</span>. Every attempt to reboot resulted in <span class="redacted">wet static</span>.</p>
+            <p>Three orderlies reported the same dream that night: a room with no doors, and something counting backwards in their own voice. <span class="redacted">None of them sleep anymore.</span></p>
             <p>Subject is currently holding a <span id="device-model">Unit</span> with <span id="battery-stat">--</span> power. They are being observed from <span class="redacted">within the glass</span>. Terminate the sequence to proceed.</p>
             <input type="tel" id="hidden-input" maxlength="4" autocomplete="off" autofocus placeholder="[ CODE ]">
+            <div class="margin-scrawl" style="bottom: 10px; right: 20px;">it knows the year</div>
         </div>
     </div>
 
     <div id="stage-void">
-        <div class="eye" style="top:15%; left:25%;"><div class="pupil"></div></div>
-        <div class="eye" style="top:35%; right:18%;"><div class="pupil"></div></div>
-        <div class="eye" style="bottom:30%; left:12%;"><div class="pupil"></div></div>
-        <div class="eye" style="bottom:15%; right:22%;"><div class="pupil"></div></div>
-        <div class="eye" style="top:55%; left:8%;"><div class="pupil"></div></div>
+        <div id="void-whisper"></div>
+        <div class="eye" style="top:12%; left:20%;"><div class="pupil"></div></div>
+        <div class="eye" style="top:30%; right:14%;"><div class="pupil"></div></div>
+        <div class="eye" style="bottom:28%; left:10%;"><div class="pupil"></div></div>
+        <div class="eye" style="bottom:12%; right:18%;"><div class="pupil"></div></div>
+        <div class="eye" style="top:50%; left:6%;"><div class="pupil"></div></div>
+        <div class="eye" style="top:8%; right:40%;"><div class="pupil"></div></div>
+        <div class="eye" style="bottom:40%; right:8%;"><div class="pupil"></div></div>
+        <div class="eye" style="top:65%; left:30%;"><div class="pupil"></div></div>
+        <div class="breath-mist"></div>
         <div id="the-button" onclick="ascend()"></div>
         <div id="warning">DO NOT TOUCH</div>
         <div id="counter-warning">DONT DO IT</div>
         <p id="logic-rot">THE ROTTEN ARCHIVE IS DISSOLVING. <br> FIND THE CENTER TO REMAIN.</p>
     </div>
 
-    <div id="stage-sky"></div>
+    <div id="stage-sky">
+        <div id="gold-wash"></div>
+        <div id="halo-text"></div>
+    </div>
 
     <div id="stage-ritual">
         <div id="parchment">
+            <div class="shadow-figure" style="left: 8%;"></div>
+            <div class="shadow-figure" style="right: 8%;"></div>
             <svg class="seal-of-solomon" viewBox="0 0 100 100">
                 <circle cx="50" cy="50" r="42" stroke-width="1.2"/>
                 <circle cx="50" cy="50" r="46" stroke-width="0.5"/>
                 <path d="M50 8 L88 78 L12 78 Z" stroke-width="1.2"/>
                 <path d="M50 92 L12 22 L88 22 Z" stroke-width="1.2"/>
                 <circle cx="50" cy="50" r="10" stroke-width="0.8"/>
-                <text x="46" y="7" font-size="8.5" fill="currentColor" font-family="serif" font-weight="bold">א</text>
-                <text x="91" y="53" font-size="8.5" fill="currentColor" font-family="serif" font-weight="bold">ד</text>
-                <text x="46" y="99" font-size="8.5" fill="currentColor" font-family="serif" font-weight="bold">נ</text>
-                <text x="2" y="53" font-size="8.5" fill="currentColor" font-family="serif" font-weight="bold">י</text>
+                <g font-family="Georgia, 'Times New Roman', serif" font-weight="bold" text-anchor="middle" dominant-baseline="central">
+                    <circle cx="50" cy="13" r="7.5" fill="#1a0f00" stroke="#f4d58d" stroke-width="0.7"/>
+                    <text x="50" y="13.8" font-size="10" fill="#ffe9a8">א</text>
+                    <circle cx="87" cy="50" r="7.5" fill="#1a0f00" stroke="#f4d58d" stroke-width="0.7"/>
+                    <text x="87" y="50.8" font-size="10" fill="#ffe9a8">ד</text>
+                    <circle cx="50" cy="87" r="7.5" fill="#1a0f00" stroke="#f4d58d" stroke-width="0.7"/>
+                    <text x="50" y="87.8" font-size="10" fill="#ffe9a8">נ</text>
+                    <circle cx="13" cy="50" r="7.5" fill="#1a0f00" stroke="#f4d58d" stroke-width="0.7"/>
+                    <text x="13" y="50.8" font-size="10" fill="#ffe9a8">י</text>
+                </g>
             </svg>
             <div class="handwritten">
                 <p>The circle is drawn in ash.</p>
                 <p>He who hath called from the void... <br>the gates are no longer shut.</p>
                 <p>1994 was not the end, but the <span style="color:#600; text-decoration: underline; font-weight: bold;">Blood-Fastening</span>.</p>
+                <p style="font-size: 1.5rem; opacity: 0.75;">Something that was let in has never left. It only learned to wait.</p>
                 <p style="margin-top:60px; text-align:right; font-size: 1.2rem; opacity: 0.8;">— S.L.M.</p>
             </div>
         </div>
     </div>
 
+    <div id="stage-mirror">
+        <div id="mirror-frame">
+            <div id="mirror-silhouette"></div>
+            <div id="mirror-eyes"><div class="m-eye"></div><div class="m-eye"></div></div>
+        </div>
+        <div id="mirror-instruction">REST YOUR THUMB ON THE GLASS. DO NOT RELEASE. DO NOT BLINK.</div>
+        <div id="hold-bar-wrap"><div id="hold-bar"></div></div>
+        <button id="hold-button">HOLD STILL</button>
+        <div id="mirror-whisper-text"></div>
+    </div>
+
+    <div id="stage-names">
+        <div id="names-fog"></div>
+        <p id="names-instruction">ONE OF THESE NAMES WAS NEVER YOURS TO FORGET. <br>FIND IT.</p>
+        <div id="names-grid"></div>
+        <div id="names-feedback"></div>
+    </div>
+
     <div id="stage-ward">
         <div id="blood-hint">Do you need help?</div>
         <canvas id="blood-canvas"></canvas>
+        <div id="ward-progress">0 / 40 MARKS</div>
+    </div>
+
+    <div id="stage-clock">
+        <div id="clock-instruction">THE HOUR MUST BE CAUGHT, NOT COUNTED.<br>STOP THE HAND ON THE THIRTEENTH MARK.</div>
+        <div id="clock-face">
+            <div id="clock-hand"></div>
+            <div id="clock-center"></div>
+            <div id="clock-xiii">XIII</div>
+        </div>
+        <button id="clock-button">SEIZE IT</button>
+        <div id="clock-tries"></div>
     </div>
 
     <div id="stage-vault">
+        <div id="vault-lamp"></div>
         <div id="metal-door">
             <div class="rivet" style="top:10px; left:10px;"></div>
             <div class="rivet" style="top:10px; right:10px;"></div>
             <div class="rivet" style="bottom:10px; left:10px;"></div>
             <div class="rivet" style="bottom:10px; right:10px;"></div>
-            
+            <div class="stencil-tag" style="top:14px; left:50%; transform:translateX(-50%);">NO ADMITTANCE</div>
+
             <div class="keypad-plate">
                 <input type="password" id="vault-input" class="vault-input" maxlength="4" autocomplete="off" placeholder="****">
             </div>
             <div class="door-label">ACCESS UNIT 00</div>
             <div class="door-label" style="font-size: 0.4rem; opacity: 0.5; margin-top: 5px;">DECRYPTING FILE: RDP96-00788</div>
         </div>
+        <div id="vault-static-count">LISTENING...</div>
     </div>
 
 <script>
+    /* ---------- AMBIENT LAYERS ---------- */
+    const grainCanvas = document.getElementById('grain');
+    grainCanvas.width = 100; grainCanvas.height = 100;
+    const gctx = grainCanvas.getContext('2d');
+    function drawGrain(){
+        const imgData = gctx.createImageData(100,100);
+        for(let i=0;i<imgData.data.length;i+=4){
+            const v = Math.random()*255;
+            imgData.data[i]=v; imgData.data[i+1]=v; imgData.data[i+2]=v; imgData.data[i+3]=255;
+        }
+        gctx.putImageData(imgData,0,0);
+    }
+    setInterval(drawGrain, 90);
+
+    function setDread(pct){
+        document.getElementById('vignette').style.background = `radial-gradient(circle at 50% 50%, transparent ${pct}%, rgba(0,0,0,0.92) 100%)`;
+    }
+    setDread(45);
+
+    function flashRed(){
+        const f = document.getElementById('flashlayer');
+        f.style.opacity = '0.55';
+        setTimeout(()=> f.style.opacity = '0', 150);
+    }
+
+    function subtitle(text, dur){
+        const s = document.getElementById('subtitle-line');
+        s.innerText = text;
+        s.style.opacity = '1';
+        setTimeout(()=> s.style.opacity = '0', dur || 2200);
+    }
+
+    /* ---------- AUDIO ---------- */
+    let actx, masterBus;
+    function getCtx(){ if(!actx){ actx = new (window.AudioContext||window.webkitAudioContext)(); } return actx; }
+    function getBus(){
+        const ctx = getCtx();
+        if(!masterBus){
+            const comp = ctx.createDynamicsCompressor();
+            comp.threshold.value = -16;
+            comp.knee.value = 24;
+            comp.ratio.value = 10;
+            comp.attack.value = 0.003;
+            comp.release.value = 0.3;
+            const boost = ctx.createGain();
+            boost.gain.value = 1.6;
+            comp.connect(boost);
+            boost.connect(ctx.destination);
+            masterBus = comp;
+        }
+        return masterBus;
+    }
+    function playWhisper(){
+        try {
+            const ctx = getCtx();
+            const bufferSize = Math.floor(ctx.sampleRate * 0.6);
+            const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+            const data = buffer.getChannelData(0);
+            for(let i=0;i<bufferSize;i++){ data[i] = (Math.random()*2-1) * Math.exp(-i/bufferSize*3); }
+            const noise = ctx.createBufferSource();
+            noise.buffer = buffer;
+            const filter = ctx.createBiquadFilter();
+            filter.type = 'bandpass';
+            filter.frequency.value = 500 + Math.random()*500;
+            filter.Q.value = 7;
+            const gain = ctx.createGain();
+            gain.gain.value = 0.75;
+            noise.connect(filter); filter.connect(gain); gain.connect(getBus());
+            noise.start();
+        } catch(e) {}
+    }
+    function playHeartbeat(){
+        try {
+            const ctx = getCtx();
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type='sine'; osc.frequency.value=54;
+            gain.gain.setValueAtTime(0,ctx.currentTime);
+            gain.gain.linearRampToValueAtTime(1.1, ctx.currentTime+0.04);
+            gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime+0.3);
+            osc.connect(gain); gain.connect(getBus());
+            osc.start(); osc.stop(ctx.currentTime+0.4);
+        } catch(e) {}
+    }
+    function playEtherealHum() {
+        try {
+            const ctx = getCtx();
+            const playNote = (freq, type, vol, delay, duration) => {
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.type = type;
+                osc.frequency.setValueAtTime(freq, ctx.currentTime + delay);
+                gain.gain.setValueAtTime(0, ctx.currentTime + delay);
+                gain.gain.linearRampToValueAtTime(vol, ctx.currentTime + delay + 5);
+                gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + delay + duration);
+                osc.connect(gain);
+                gain.connect(getBus());
+                osc.start(ctx.currentTime + delay);
+                osc.stop(ctx.currentTime + delay + duration + 1);
+            };
+            playNote(174.61, 'sine', 0.38, 0, 20);
+            playNote(207.65, 'triangle', 0.26, 1.5, 18);
+            playNote(130.81, 'sine', 0.2, 0.5, 20);
+        } catch(e) {}
+    }
+    /* Angelic choir: layered detuned pads forming a slow major chord, with a gentle vibrato shimmer. */
+    function playAngelChoir(){
+        try {
+            const ctx = getCtx();
+            const masterGain = ctx.createGain();
+            masterGain.gain.value = 0.0001;
+            masterGain.connect(getBus());
+            masterGain.gain.linearRampToValueAtTime(0.85, ctx.currentTime + 4);
+            masterGain.gain.linearRampToValueAtTime(0.75, ctx.currentTime + 18);
+            masterGain.gain.linearRampToValueAtTime(0.0001, ctx.currentTime + 26);
+
+            const chord = [220.00, 277.18, 329.63, 440.00]; // A3 C#4 E4 A4 - warm major chord
+            chord.forEach((freq, i) => {
+                [-4, 0, 4].forEach(detuneCents => {
+                    const osc = ctx.createOscillator();
+                    osc.type = i % 2 === 0 ? 'sine' : 'triangle';
+                    osc.frequency.value = freq;
+                    osc.detune.value = detuneCents;
+                    const lfo = ctx.createOscillator();
+                    lfo.frequency.value = 0.15 + Math.random()*0.2;
+                    const lfoGain = ctx.createGain();
+                    lfoGain.gain.value = 3;
+                    lfo.connect(lfoGain);
+                    lfoGain.connect(osc.detune);
+                    const voiceGain = ctx.createGain();
+                    voiceGain.gain.value = 0.22 / chord.length;
+                    osc.connect(voiceGain);
+                    voiceGain.connect(masterGain);
+                    osc.start(ctx.currentTime);
+                    lfo.start(ctx.currentTime);
+                    osc.stop(ctx.currentTime + 27);
+                    lfo.stop(ctx.currentTime + 27);
+                });
+            });
+        } catch(e) {}
+    }
+    function playChime(){
+        try {
+            const ctx = getCtx();
+            [523.25, 659.25, 784.0].forEach((freq, i) => {
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.type = 'sine';
+                osc.frequency.value = freq;
+                gain.gain.setValueAtTime(0, ctx.currentTime + i*0.18);
+                gain.gain.linearRampToValueAtTime(0.7, ctx.currentTime + i*0.18 + 0.05);
+                gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + i*0.18 + 2.2);
+                osc.connect(gain); gain.connect(getBus());
+                osc.start(ctx.currentTime + i*0.18);
+                osc.stop(ctx.currentTime + i*0.18 + 2.3);
+            });
+        } catch(e) {}
+    }
+    /* Low Latin-ish chant drone for the ritual stage: a droning root note plus a slow, murmuring overtone. */
+    function playChantDrone(duration){
+        try {
+            const ctx = getCtx();
+            const drone = ctx.createGain();
+            drone.gain.value = 0.0001;
+            drone.connect(getBus());
+            drone.gain.linearRampToValueAtTime(0.5, ctx.currentTime + 2);
+            drone.gain.linearRampToValueAtTime(0.0001, ctx.currentTime + duration);
+
+            const root = ctx.createOscillator();
+            root.type = 'sawtooth';
+            root.frequency.value = 73.42; // D2
+            const rootFilter = ctx.createBiquadFilter();
+            rootFilter.type = 'lowpass';
+            rootFilter.frequency.value = 220;
+            root.connect(rootFilter); rootFilter.connect(drone);
+            root.start(ctx.currentTime); root.stop(ctx.currentTime + duration + 1);
+
+            const murmur = ctx.createOscillator();
+            murmur.type = 'triangle';
+            murmur.frequency.value = 110;
+            const murmurLfo = ctx.createOscillator();
+            murmurLfo.frequency.value = 0.08;
+            const murmurLfoGain = ctx.createGain();
+            murmurLfoGain.gain.value = 18;
+            murmurLfo.connect(murmurLfoGain); murmurLfoGain.connect(murmur.frequency);
+            const murmurGain = ctx.createGain();
+            murmurGain.gain.value = 0.35;
+            murmur.connect(murmurGain); murmurGain.connect(drone);
+            murmur.start(ctx.currentTime); murmurLfo.start(ctx.currentTime);
+            murmur.stop(ctx.currentTime + duration + 1); murmurLfo.stop(ctx.currentTime + duration + 1);
+        } catch(e) {}
+    }
+    /* Low, irregular crackle used in the void and vault to thicken the silence. */
+    function playCrackle(){
+        try {
+            const ctx = getCtx();
+            const bufferSize = Math.floor(ctx.sampleRate * 0.15);
+            const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+            const data = buffer.getChannelData(0);
+            for(let i=0;i<bufferSize;i++){ data[i] = (Math.random()*2-1) * Math.pow(1-i/bufferSize, 2); }
+            const noise = ctx.createBufferSource();
+            noise.buffer = buffer;
+            const filter = ctx.createBiquadFilter();
+            filter.type = 'highpass';
+            filter.frequency.value = 1500;
+            const gain = ctx.createGain();
+            gain.gain.value = 0.5;
+            noise.connect(filter); filter.connect(gain); gain.connect(getBus());
+            noise.start();
+        } catch(e) {}
+    }
+
+    /* ---------- STAGE 1: PAPER ---------- */
     const deviceName = /Android|iPhone|iPad/i.test(navigator.userAgent) ? "Handheld" : "Terminal";
     document.getElementById('device-model').innerText = deviceName;
     if (navigator.getBattery) {
@@ -165,20 +517,25 @@
         }
     });
 
+    /* ---------- STAGE 2: VOID ---------- */
     function enterVoid() {
+        setDread(35);
         const voidDiv = document.getElementById('stage-void');
         const btn = document.getElementById('the-button');
         const text = document.getElementById('logic-rot');
         const warn = document.getElementById('warning');
         const counterWarn = document.getElementById('counter-warning');
+        const whisperEl = document.getElementById('void-whisper');
         voidDiv.style.display = "flex";
-        
+
+        const voidWhispers = ["it is learning your breathing", "stop moving", "we remember 1994", "the button is warm", "don't", "it already knows your name"];
+
         let intensity = 0;
         const voidTicker = setInterval(() => {
             intensity++;
             if(intensity > 2) {
                 document.querySelectorAll('.eye').forEach((eye, i) => {
-                    if(intensity > (i * 2)) {
+                    if(intensity > (i * 1.3)) {
                         eye.style.opacity = "0.6";
                         if(Math.random() > 0.90) {
                             eye.style.height = "2px";
@@ -186,6 +543,18 @@
                         }
                     }
                 });
+            }
+            if(intensity > 3 && intensity % 2 === 0){
+                playHeartbeat();
+            }
+            if(intensity > 1 && Math.random() > 0.8){
+                playCrackle();
+            }
+            if(intensity > 4 && Math.random() > 0.65){
+                whisperEl.innerText = voidWhispers[Math.floor(Math.random()*voidWhispers.length)];
+                whisperEl.style.opacity = "1";
+                setTimeout(()=> whisperEl.style.opacity = "0", 1200);
+                if(Math.random() > 0.5) playWhisper();
             }
             if(intensity > 12) {
                 voidDiv.style.animation = "jitter 0.2s infinite";
@@ -210,28 +579,7 @@
         });
     }
 
-    function playEtherealHum() {
-        try {
-            const AudioContext = window.AudioContext || window.webkitAudioContext;
-            const ctx = new AudioContext();
-            const playNote = (freq, type, vol, delay, duration) => {
-                const osc = ctx.createOscillator();
-                const gain = ctx.createGain();
-                osc.type = type; 
-                osc.frequency.setValueAtTime(freq, ctx.currentTime + delay);
-                gain.gain.setValueAtTime(0, ctx.currentTime + delay);
-                gain.gain.linearRampToValueAtTime(vol, ctx.currentTime + delay + 5); 
-                gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + delay + duration);
-                osc.connect(gain);
-                gain.connect(ctx.destination);
-                osc.start(ctx.currentTime + delay);
-                osc.stop(ctx.currentTime + delay + duration + 1);
-            };
-            playNote(174.61, 'sine', 0.12, 0, 20);
-            playNote(207.65, 'triangle', 0.06, 1.5, 18);
-        } catch(e) { console.log("Audio interaction required"); }
-    }
-
+    /* ---------- STAGE 3: SKY ---------- */
     function createAtmosphere() {
         const sky = document.getElementById('stage-sky');
         for(let i=0; i<15; i++) {
@@ -243,38 +591,266 @@
             cloud.style.animationDuration = (Math.random() * 45 + 25) + 's';
             sky.appendChild(cloud);
         }
+        for(let i=0;i<2;i++){
+            let crow = document.createElement('div');
+            crow.className = 'crow';
+            crow.style.top = (8 + Math.random()*25) + 'vh';
+            crow.style.left = '-5vw';
+            crow.style.animation = `drift ${(Math.random()*8+10)}s linear forwards`;
+            crow.style.animationDelay = (i*1.6 + 4) + 's';
+            sky.appendChild(crow);
+            setTimeout(()=>{ crow.style.opacity = '0.3'; }, (i*1600)+4000);
+        }
+        for(let i=0;i<5;i++){
+            let ray = document.createElement('div');
+            ray.className = 'light-ray';
+            ray.style.animationDelay = (Math.random()*-30) + 's';
+            ray.style.animationDuration = (40 + Math.random()*30) + 's';
+            sky.appendChild(ray);
+            setTimeout(()=>{ ray.style.transition = 'opacity 6s'; ray.style.opacity = '0.6'; }, 1500);
+        }
+        for(let i=0;i<10;i++){
+            let orb = document.createElement('div');
+            orb.className = 'light-orb';
+            orb.style.left = (10 + Math.random()*80) + 'vw';
+            orb.style.bottom = '-5vh';
+            orb.style.animationDuration = (10 + Math.random()*8) + 's';
+            orb.style.animationDelay = (Math.random()*9 + i*0.6) + 's';
+            sky.appendChild(orb);
+        }
     }
 
     function ascend() {
-        playEtherealHum();
+        setDread(28);
+        playAngelChoir();
         createAtmosphere();
         document.getElementById('stage-void').style.display = "none";
         const sky = document.getElementById('stage-sky');
         sky.style.display = "block";
         requestAnimationFrame(() => sky.style.opacity = "1");
 
+        setTimeout(()=>{
+            document.getElementById('gold-wash').style.opacity = '1';
+            const halo = document.getElementById('halo-text');
+            halo.innerText = "it has been waiting since before you were born";
+            halo.style.opacity = '1';
+        }, 3500);
+        setTimeout(()=>{
+            document.getElementById('halo-text').style.opacity = '0';
+            setTimeout(()=>{
+                const halo = document.getElementById('halo-text');
+                halo.innerText = "the choir sings in a key you were never taught";
+                halo.style.opacity = '1';
+            }, 1200);
+        }, 7500);
+
         setTimeout(() => {
             sky.style.transition = "background 10s ease-in, opacity 10s ease-in";
             sky.style.background = "#000";
+            document.getElementById('gold-wash').style.opacity = '0';
+            subtitle("the sky was only ever a membrane");
             setTimeout(() => {
                 sky.style.display = "none";
-                const ritual = document.getElementById('stage-ritual');
-                ritual.style.display = "flex";
-                requestAnimationFrame(() => ritual.style.opacity = "1");
-                setTimeout(enterWard, 10000);
+                enterRitual();
             }, 10000);
-        }, 12000); 
+        }, 15000);
     }
 
-    function enterWard() {
-        document.getElementById('stage-ritual').style.opacity = "0";
+    /* ---------- STAGE 4: RITUAL ---------- */
+    function enterRitual(){
+        setDread(22);
+        const ritual = document.getElementById('stage-ritual');
+        ritual.style.display = "flex";
+        requestAnimationFrame(() => ritual.style.opacity = "1");
+        const parchment = document.getElementById('parchment');
+        for(let i=0;i<12;i++){
+            let wisp = document.createElement('div');
+            wisp.className = 'incense';
+            wisp.style.left = (30 + Math.random()*40) + '%';
+            wisp.style.setProperty('--drift', (Math.random()*60-30) + 'px');
+            wisp.style.animationDuration = (6 + Math.random()*5) + 's';
+            wisp.style.animationDelay = (Math.random()*6) + 's';
+            parchment.appendChild(wisp);
+        }
+        playChantDrone(11);
+        setTimeout(()=>{
+            document.querySelectorAll('.shadow-figure').forEach(f => f.style.opacity = '0.6');
+            playWhisper();
+        }, 3000);
         setTimeout(() => {
-            document.getElementById('stage-ritual').style.display = "none";
-            const ward = document.getElementById('stage-ward');
-            ward.style.display = "flex";
-            initWard();
+            subtitle("the ash circle is not for keeping things out");
+        }, 6000);
+        setTimeout(enterMirror, 11000);
+    }
+
+    /* ---------- STAGE 4.5: MIRROR ---------- */
+    let holding = false, holdStart = 0, holdDuration = 8000, holdRAF;
+    const mirrorWhispers = ["don't look away","it's learning your face","stay very still","i remember you","closer now","we've met before","don't blink","it's almost time","your reflection is late"];
+
+    function enterMirror(){
+        setDread(16);
+        const ritual = document.getElementById('stage-ritual');
+        ritual.style.opacity = "0";
+        setTimeout(() => {
+            ritual.style.display = "none";
+            const mirror = document.getElementById('stage-mirror');
+            mirror.style.display = "flex";
+            requestAnimationFrame(()=> mirror.style.opacity = "1");
+            initMirror();
         }, 5000);
     }
+
+    function initMirror(){
+        const holdBtn = document.getElementById('hold-button');
+        holdBtn.addEventListener('pointerdown', startHold);
+        holdBtn.addEventListener('pointerup', endHold);
+        holdBtn.addEventListener('pointerleave', endHold);
+        holdBtn.addEventListener('pointercancel', endHold);
+    }
+
+    function startHold(e){
+        if(e.cancelable) e.preventDefault();
+        holding = true;
+        holdStart = performance.now();
+        document.getElementById('mirror-instruction').innerText = "DO NOT RELEASE. DO NOT BLINK.";
+        tickHold();
+    }
+    function endHold(){
+        if(!holding) return;
+        const elapsed = performance.now() - holdStart;
+        holding = false;
+        cancelAnimationFrame(holdRAF);
+        if(elapsed < holdDuration){
+            document.getElementById('hold-bar').style.width = '0%';
+            document.getElementById('mirror-silhouette').style.opacity = '0';
+            document.getElementById('mirror-instruction').innerText = "IT NOTICED YOU MOVE. BEGIN AGAIN.";
+            flashRed();
+            playHeartbeat();
+        }
+    }
+    function tickHold(){
+        if(!holding) return;
+        const elapsed = performance.now() - holdStart;
+        const pct = Math.min(100, (elapsed / holdDuration) * 100);
+        document.getElementById('hold-bar').style.width = pct + '%';
+        document.getElementById('mirror-silhouette').style.opacity = Math.min(0.55, (pct/100) * 0.6);
+        if(pct > 25 && Math.random() > 0.985){ jumpscareEyes(); }
+        if(pct > 15 && Math.random() > 0.99){ showMirrorWhisper(); }
+        if(pct >= 100){ holding = false; mirrorComplete(); return; }
+        holdRAF = requestAnimationFrame(tickHold);
+    }
+    function jumpscareEyes(){
+        const eyes = document.getElementById('mirror-eyes');
+        eyes.style.opacity = '1';
+        playHeartbeat();
+        setTimeout(()=> eyes.style.opacity = '0', 140);
+    }
+    function showMirrorWhisper(){
+        const w = document.getElementById('mirror-whisper-text');
+        w.innerText = mirrorWhispers[Math.floor(Math.random()*mirrorWhispers.length)];
+        w.style.opacity = '1';
+        playWhisper();
+        setTimeout(()=> w.style.opacity = '0', 1700);
+    }
+    function mirrorComplete(){
+        document.getElementById('mirror-instruction').innerText = "IT IS SATISFIED.";
+        document.getElementById('mirror-silhouette').style.opacity = '0.55';
+        setTimeout(() => {
+            const mirror = document.getElementById('stage-mirror');
+            mirror.style.opacity = '0';
+            setTimeout(() => {
+                mirror.style.display = 'none';
+                enterNames();
+            }, 3000);
+        }, 1600);
+    }
+
+    /* ---------- STAGE 4.75: THE NAMES ---------- */
+    const namePool = ["MARGUERITE","CASSIAN","ODALYS","THEODORIC","ISOLINE","VESPER","AMBROSE","CELESTE","MALACHI","ROWENA","SEVERIN","INEZ"];
+    let theLostName = "";
+    function enterNames(){
+        setDread(18);
+        const stage = document.getElementById('stage-names');
+        stage.style.display = "flex";
+        requestAnimationFrame(() => stage.style.opacity = "1");
+
+        const shuffled = [...namePool].sort(() => Math.random() - 0.5).slice(0, 9);
+        theLostName = shuffled[Math.floor(Math.random() * shuffled.length)];
+
+        const grid = document.getElementById('names-grid');
+        grid.innerHTML = "";
+        shuffled.forEach(name => {
+            const tile = document.createElement('div');
+            tile.className = 'name-tile';
+            tile.innerText = name;
+            tile.addEventListener('click', () => handleNamePick(tile, name));
+            grid.appendChild(tile);
+        });
+
+        setTimeout(() => {
+            playWhisper();
+            subtitle(theLostName.toLowerCase() + " — it was whispered once, in the mirror");
+        }, 2500);
+    }
+    function handleNamePick(tile, name){
+        const feedback = document.getElementById('names-feedback');
+        if(name === theLostName){
+            document.querySelectorAll('.name-tile').forEach(t => t.style.pointerEvents = 'none');
+            tile.style.color = '#ffe9a8';
+            tile.style.borderColor = '#c92';
+            tile.style.textShadow = '0 0 12px rgba(255,220,150,0.8)';
+            feedback.innerText = "it remembers you now";
+            feedback.style.opacity = '1';
+            playChime();
+            setTimeout(() => {
+                const stage = document.getElementById('stage-names');
+                stage.style.opacity = '0';
+                setTimeout(() => {
+                    stage.style.display = 'none';
+                    enterWard();
+                }, 3000);
+            }, 1800);
+        } else {
+            tile.classList.add('wrong-pick');
+            flashRed();
+            playHeartbeat();
+            feedback.innerText = "wrong. it noticed.";
+            feedback.style.opacity = '1';
+            setTimeout(() => { tile.classList.remove('wrong-pick'); feedback.style.opacity = '0'; }, 900);
+        }
+    }
+
+    /* ---------- STAGE 5: WARD ---------- */
+    function enterWard() {
+        setDread(10);
+        const ward = document.getElementById('stage-ward');
+        ward.style.display = "flex";
+        for(let i=0;i<9;i++){
+            let d = document.createElement('div');
+            d.className = 'drip';
+            d.style.left = (Math.random()*100) + 'vw';
+            d.style.height = (Math.random()*60+40) + 'px';
+            d.style.animationDuration = (Math.random()*6+5) + 's';
+            d.style.animationDelay = (Math.random()*5) + 's';
+            ward.appendChild(d);
+        }
+        for(let i=0;i<14;i++){
+            let s = document.createElement('div');
+            s.className = 'splatter';
+            const size = Math.random()*26+6;
+            s.style.width = size + 'px';
+            s.style.height = size + 'px';
+            s.style.left = (Math.random()*100) + 'vw';
+            s.style.top = (Math.random()*100) + 'vh';
+            ward.appendChild(s);
+        }
+        initWard();
+    }
+
+    const wardHints = ["Do you need help?", "Let me in", "Closer", "Stay a while", "I can hear you breathing", "Almost there"];
+    let wardHintTimer = setInterval(()=>{
+        document.getElementById('blood-hint').innerText = wardHints[Math.floor(Math.random()*wardHints.length)];
+    }, 4000);
 
     function initWard() {
         const canvas = document.getElementById('blood-canvas');
@@ -285,22 +861,25 @@
         let strokeCount = 0;
 
         function start(e) { drawing = true; draw(e); }
-        function end() { 
-            drawing = false; 
-            ctx.beginPath(); 
-            if(strokeCount > 40) { 
+        function end() {
+            drawing = false;
+            ctx.beginPath();
+            document.getElementById('ward-progress').innerText = Math.min(strokeCount,40) + " / 40 MARKS";
+            if(strokeCount > 40) {
+                clearInterval(wardHintTimer);
                 document.getElementById('stage-ward').style.transition = "opacity 2s";
                 document.getElementById('stage-ward').style.opacity = "0";
+                playWhisper();
                 setTimeout(() => {
                     document.getElementById('stage-ward').style.display = "none";
-                    document.getElementById('stage-vault').style.display = "flex";
-                    document.getElementById('vault-input').focus();
+                    enterClock();
                 }, 2000);
             }
         }
         function draw(e) {
             if(!drawing) return;
             strokeCount++;
+            if(strokeCount % 6 === 0){ document.getElementById('ward-progress').innerText = Math.min(strokeCount,40) + " / 40 MARKS"; }
             ctx.lineWidth = 12;
             ctx.lineCap = "round";
             ctx.lineJoin = "round";
@@ -321,9 +900,79 @@
         canvas.addEventListener('touchend', end);
     }
 
+    /* ---------- STAGE 5.5: THE CLOCK ---------- */
+    let clockMisses = 0;
+    let clockStartTime = 0;
+    const CLOCK_PERIOD = 4000; // matches the 4s css sweep
+
+    function enterClock(){
+        setDread(8);
+        clockMisses = 0;
+        document.getElementById('clock-tries').innerText = "";
+        const stage = document.getElementById('stage-clock');
+        stage.style.display = "flex";
+        requestAnimationFrame(() => stage.style.opacity = "1");
+
+        const hand = document.getElementById('clock-hand');
+        hand.style.animation = 'none';
+        void hand.offsetWidth; // restart animation
+        hand.style.animation = `clock-sweep ${CLOCK_PERIOD/1000}s linear infinite`;
+        clockStartTime = performance.now();
+
+        document.getElementById('clock-button').onclick = seizeClock;
+    }
+
+    function seizeClock(){
+        const elapsed = (performance.now() - clockStartTime) % CLOCK_PERIOD;
+        const degrees = (elapsed / CLOCK_PERIOD) * 360;
+        // XIII mark sits at 0deg (top). Allow a forgiving window.
+        const distanceFromMark = Math.min(degrees, 360 - degrees);
+        if(distanceFromMark < 10){
+            document.getElementById('clock-hand').style.animation = 'none';
+            document.getElementById('clock-instruction').innerText = "CAUGHT. THE HOUR IS YOURS.";
+            playChime();
+            setTimeout(() => {
+                const stage = document.getElementById('stage-clock');
+                stage.style.opacity = '0';
+                setTimeout(() => {
+                    stage.style.display = 'none';
+                    document.getElementById('stage-vault').style.display = 'flex';
+                    setDread(6);
+                    document.getElementById('vault-input').focus();
+                }, 2000);
+            }, 1200);
+        } else {
+            clockMisses++;
+            flashRed();
+            playHeartbeat();
+            document.getElementById('clock-tries').innerText = "missed. " + clockMisses + " attempt" + (clockMisses===1?"":"s") + ".";
+            if(clockMisses >= 3){
+                playWhisper();
+                document.getElementById('clock-instruction').innerText = "IT IS SLOWER NOW. LOOK AGAIN.";
+            }
+        }
+    }
+
+    /* ---------- STAGE 6: VAULT ---------- */
+    let vaultTicks = 0;
+    setInterval(()=>{
+        const vault = document.getElementById('stage-vault');
+        if(vault.style.display === 'flex'){
+            vaultTicks++;
+            document.getElementById('vault-static-count').innerText = "LISTENING... " + vaultTicks + "s";
+            if(Math.random() > 0.9) playWhisper();
+            if(Math.random() > 0.75) playCrackle();
+        }
+    }, 1000);
+
     document.getElementById('vault-input').addEventListener('input', (e) => {
         if(e.target.value === "4991") {
-            window.location.href = "https://www.cia.gov/readingroom/docs/CIA-RDP96-00788R001700210016-5.pdf";
+            document.getElementById('vault-input').style.color = '#0f0';
+            playChime();
+            document.querySelectorAll('.door-label')[0].innerText = "ACCESS GRANTED";
+            setTimeout(() => {
+                window.location.href = "https://www.cia.gov/readingroom/docs/CIA-RDP96-00788R001700210016-5.pdf";
+            }, 1400);
         }
     });
 </script>
